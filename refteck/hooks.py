@@ -323,3 +323,8 @@ doc_events = {
 # website_route_rules = [
 #     {"from_route": "/refteck-dashboard", "to_route": "refteck_dashboard"},
 # ]
+
+# Keep Opportunity at "Quotation" when its quotations expire
+extend_doctype_class = {
+	"Opportunity": "refteck.overrides.opportunity.RefteckOpportunity",
+}
