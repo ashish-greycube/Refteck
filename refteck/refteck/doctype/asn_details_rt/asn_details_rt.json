@@ -1,0 +1,189 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-11-25 07:31:21.940581",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "mintsoft_asn_id",
+  "tracking_no",
+  "expected_delivery_date",
+  "warehouse",
+  "asn_items_json",
+  "column_break_qty",
+  "asn_qty",
+  "received_qty",
+  "difference_qty",
+  "column_break_status",
+  "asn_status",
+  "receipt_status",
+  "sync_status",
+  "create_pr",
+  "reregister_webhook",
+  "purchase_receipt_ref",
+  "webhook_token_hash"
+ ],
+ "fields": [
+  {
+   "fieldname": "mintsoft_asn_id",
+   "fieldtype": "Data",
+   "label": "Mintsoft ASN ID",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "tracking_no",
+   "fieldtype": "Data",
+   "label": "Tracking No",
+   "in_list_view": 1,
+   "columns": 2,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "expected_delivery_date",
+   "fieldtype": "Date",
+   "label": "Expected Delivery Date",
+   "in_list_view": 1,
+   "columns": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Warehouse",
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "asn_items_json",
+   "fieldtype": "JSON",
+   "label": "ASN Items JSON",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "Item-wise qty sent to Mintsoft; used to build the draft PR",
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_qty",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "asn_qty",
+   "fieldtype": "Float",
+   "label": "ASN Qty",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "received_qty",
+   "fieldtype": "Float",
+   "label": "Received Qty",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "difference_qty",
+   "fieldtype": "Float",
+   "label": "Difference Qty",
+   "read_only": 1,
+   "description": "Received Qty - ASN Qty",
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "asn_status",
+   "fieldtype": "Data",
+   "label": "Mintsoft ASN Status",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "receipt_status",
+   "fieldtype": "Select",
+   "label": "Receipt Status",
+   "options": "\nPending\nFully Received\nPartially Received\nExtra Received\nShort & Extra Received",
+   "default": "Pending",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sync_status",
+   "fieldtype": "Select",
+   "label": "Sync Status",
+   "options": "\nSent\nFailed",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "create_pr",
+   "fieldtype": "Button",
+   "label": "Create PR",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "reregister_webhook",
+   "fieldtype": "Button",
+   "label": "Re-register Webhook",
+   "allow_on_submit": 1,
+   "description": "Registers the Mintsoft booking webhook again with a new token"
+  },
+  {
+   "fieldname": "purchase_receipt_ref",
+   "fieldtype": "Data",
+   "label": "Purchase Receipt Ref",
+   "hidden": 1,
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "webhook_token_hash",
+   "fieldtype": "Data",
+   "label": "Webhook Token Hash",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-11-30 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Refteck",
+ "name": "ASN Details RT",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -36,6 +36,7 @@ doctype_js = {"Purchase Order":"public/js/purchase_order.js",
              "Quotation":"public/js/quotation.js",
              "Opportunity":"public/js/opportunity.js",
              "Sales Order":"public/js/sales_order.js",
+             "Sales Invoice":"public/js/sales_invoice.js",
              }
 doctype_list_js = {
                 "Employee Checkin":"public/js/checkin_time_in_ist.js",
@@ -155,11 +156,21 @@ after_migrate = "refteck.migrate.after_migrate"
 # override_doctype_class = {
 # 	"Report": "refteck.api.CustomReport"
 # }
+
+# Keep Opportunity at "Quotation" when its quotations expire
+extend_doctype_class = {
+	"Opportunity": "refteck.overrides.opportunity.RefteckOpportunity",
+}
+
 # Document Events
 # ---------------
 # Hook on document methods and events
 
 doc_events = {
+	"Error Log": {
+		# "Mintsoft: " title prefix on all Mintsoft-related errors
+		"before_insert": "refteck.mintsoft.prefix_mintsoft_error_log"
+	},
 	"Request for Quotation": {
 		"before_validate":"refteck.api.set_warehouse_in_child_table"
 	},
@@ -220,6 +231,13 @@ doc_events = {
     },
     "Employee Checkin":{
         "before_validate": "refteck.employee_checkin.set_checkin_time_in_ist"
+    },
+    # Mintsoft: Sales Invoice -> Mintsoft Order
+    "Sales Invoice":{
+        "before_validate": "refteck.mintsoft.sales_invoice_before_validate",
+        "after_insert": "refteck.mintsoft.sales_invoice_after_insert",
+        "before_submit": "refteck.mintsoft.sales_invoice_before_submit",
+        # "on_trash": "refteck.mintsoft.sales_invoice_on_trash"
     }
 }
 # Scheduled Tasks
@@ -242,6 +260,13 @@ doc_events = {
 # 		"refteck.tasks.monthly"
 # 	],
 # }
+
+scheduler_events = {
+	"hourly": [
+		"refteck.mintsoft.sync_open_asns",
+		"refteck.mintsoft.sync_open_orders"
+	],
+}
 
 # Testing
 # -------
@@ -323,8 +348,3 @@ doc_events = {
 # website_route_rules = [
 #     {"from_route": "/refteck-dashboard", "to_route": "refteck_dashboard"},
 # ]
-
-# Keep Opportunity at "Quotation" when its quotations expire
-extend_doctype_class = {
-	"Opportunity": "refteck.overrides.opportunity.RefteckOpportunity",
-}
