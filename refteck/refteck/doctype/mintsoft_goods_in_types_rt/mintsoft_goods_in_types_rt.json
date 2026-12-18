@@ -21,7 +21,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-27 09:41:12.788476",
+ "modified": "2026-12-18 15:30:37.923021",
  "modified_by": "Administrator",
  "module": "Refteck",
  "name": "Mintsoft Goods In Types RT",
@@ -39,6 +39,16 @@
    "role": "System Manager",
    "share": 1,
    "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Purchase Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Purchase User"
   }
  ],
  "row_format": "Dynamic",
