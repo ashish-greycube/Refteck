@@ -1340,17 +1340,33 @@ def create_pr_from_asn(purchase_order, asn_row):
 	return make_purchase_receipt_from_asn(po, row)
 
 
-def update_sales_order_asn_status(po):
-	"""Tick SO.custom_all_asn_received when every PO against the SO is fully received in Mintsoft."""
-	sales_orders = {d.sales_order for d in po.items if d.get("sales_order")}
-	for so in sales_orders:
-		po_names = frappe.get_all(
-			"Purchase Order Item", filters={"sales_order": so, "docstatus": 1}, pluck="parent", distinct=True
-		)
-		statuses = frappe.get_all(
+def get_sales_order_asn_status(sales_order):
+	"""Mintsoft receipt state of a Sales Order, looking only at its submitted Purchase Orders
+	that have an ASN (POs without an ASN are not part of the Mintsoft process and are skipped).
+
+	Returns None when no PO has an ASN, True when all of them are Fully Received, else False."""
+	po_names = frappe.get_all(
+		"Purchase Order Item", filters={"sales_order": sales_order, "docstatus": 1}, pluck="parent", distinct=True
+	)
+	if not po_names:
+		return None
+	statuses = [
+		s
+		for s in frappe.get_all(
 			"Purchase Order", filters={"name": ["in", po_names]}, pluck="custom_mintsoft_receipt_status"
 		)
-		all_received = 1 if statuses and all(s == "Fully Received" for s in statuses) else 0
+		if s and s != "Not Created"
+	]
+	if not statuses:
+		return None
+	return all(s == "Fully Received" for s in statuses)
+
+
+def update_sales_order_asn_status(po):
+	"""Tick SO.custom_all_asn_received when every PO with an ASN against the SO is fully received in Mintsoft."""
+	sales_orders = {d.sales_order for d in po.items if d.get("sales_order")}
+	for so in sales_orders:
+		all_received = 1 if get_sales_order_asn_status(so) else 0
 		if frappe.db.get_value("Sales Order", so, "custom_all_asn_received") != all_received:
 			frappe.db.set_value("Sales Order", so, "custom_all_asn_received", all_received)
 
@@ -1487,12 +1503,42 @@ def get_mintsoft_warehouse_id(warehouse):
 
 def is_mintsoft_invoice(doc):
 	"""Sales Invoice handled through Mintsoft: already sent, or (integration enabled, not a
-	return, and stock comes from a warehouse that has a Mintsoft Warehouse ID)."""
+	return, stock comes from a warehouse that has a Mintsoft Warehouse ID, and the goods
+	came in through Mintsoft, i.e. a Purchase Order of its Sales Order has an ASN)."""
 	if doc.get("custom_mintsoft_order_id"):
 		return True
 	if doc.get("is_return") or not frappe.db.get_single_value(SETTINGS_DOCTYPE, "enabled"):
 		return False
-	return bool(get_mintsoft_warehouse_id(get_invoice_warehouse(doc)))
+	if not get_mintsoft_warehouse_id(get_invoice_warehouse(doc)):
+		return False
+	return has_mintsoft_asn(doc)
+
+
+def has_mintsoft_asn(doc):
+	"""True when at least one submitted Purchase Order against the invoice's Sales Orders
+	has an ASN created in Mintsoft. Orders handled before go-live (no ASN) are invoiced
+	the normal way: no ASN check and no Mintsoft order."""
+	sales_orders = list({d.sales_order for d in doc.items if d.get("sales_order")})
+	if not sales_orders:
+		return False
+	purchase_orders = frappe.get_all(
+		"Purchase Order Item",
+		filters={"sales_order": ["in", sales_orders], "docstatus": 1},
+		pluck="parent",
+		distinct=True,
+	)
+	if not purchase_orders:
+		return False
+	return bool(
+		frappe.db.exists(
+			"ASN Details RT",
+			{
+				"parenttype": "Purchase Order",
+				"parent": ["in", purchase_orders],
+				"mintsoft_asn_id": ["is", "set"],
+			},
+		)
+	)
 
 
 # ---------------- doc events (hooks.py) ----------------
@@ -1527,9 +1573,11 @@ def sales_invoice_before_validate(doc, method=None):
 
 
 def validate_all_asns_received(doc):
-	"""Sales Invoice can be created only when all ASNs against the Sales Order are fully received."""
+	"""Sales Invoice can be created only when all ASNs against the Sales Order are fully received.
+	Purchase Orders without an ASN are skipped. Checked live, not from SO.custom_all_asn_received,
+	so Sales Orders whose flag was set before this rule are not blocked."""
 	sales_orders = {d.sales_order for d in doc.items if d.get("sales_order")}
-	pending = [so for so in sales_orders if not frappe.db.get_value("Sales Order", so, "custom_all_asn_received")]
+	pending = [so for so in sales_orders if get_sales_order_asn_status(so) is False]
 	if pending:
 		frappe.throw(
 			_("All ASNs against Sales Order {0} must be fully received in Mintsoft before creating the Sales Invoice.").format(
@@ -1672,6 +1720,10 @@ def create_mintsoft_order(sales_invoice):
 	if si.docstatus != 0:
 		frappe.throw(_("Only a Draft Sales Invoice can be sent to Mintsoft"))
 	if not is_mintsoft_invoice(si):
+		if get_mintsoft_warehouse_id(get_invoice_warehouse(si)):
+			frappe.throw(
+				_("No ASN was created in Mintsoft for the Purchase Orders of this invoice's Sales Order, so it is not sent to Mintsoft")
+			)
 		frappe.throw(_("Warehouse {0} is not a Mintsoft warehouse").format(get_invoice_warehouse(si) or "-"))
 
 	settings = get_settings()
